@@ -14,30 +14,15 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import java.io.File
 import java.io.FileOutputStream
 import java.net.URLDecoder
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
-
-    private val fileChooserLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            val callback = filePathCallback
-            filePathCallback = null
-            if (callback == null) return@registerForActivityResult
-
-            val uris = if (result.resultCode == Activity.RESULT_OK) {
-                result.data?.data?.let { arrayOf(it) }
-            } else {
-                null
-            }
-            callback.onReceiveValue(uris)
-        }
+    private val fileChooserCode = 1001
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -96,7 +81,10 @@ class MainActivity : AppCompatActivity() {
                     type = "*/*"
                 }
                 return try {
-                    fileChooserLauncher.launch(Intent.createChooser(intent, "اختر ملف النسخة الاحتياطية"))
+                    startActivityForResult(
+                        Intent.createChooser(intent, "اختر ملف النسخة الاحتياطية"),
+                        fileChooserCode
+                    )
                     true
                 } catch (_: Exception) {
                     this@MainActivity.filePathCallback = null
@@ -124,6 +112,22 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 Toast.makeText(this, "تعذر التنزيل: ${e.message}", Toast.LENGTH_LONG).show()
             }
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == fileChooserCode) {
+            val callback = filePathCallback
+            filePathCallback = null
+            if (callback == null) return
+
+            val uris = if (resultCode == RESULT_OK) {
+                data?.data?.let { arrayOf(it) }
+            } else {
+                null
+            }
+            callback.onReceiveValue(uris)
         }
     }
 
